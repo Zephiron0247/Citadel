@@ -10,7 +10,7 @@
 
 use soroban_sdk::{
     auth::{Context, CustomAccountInterface},
-    contract, contracterror, contractimpl, contracttype,
+    contract, contracterror, contractevent, contractimpl, contracttype,
     crypto::Hash,
     token::TokenClient,
     xdr::ToXdr,
@@ -50,6 +50,13 @@ pub struct Rules {
 pub struct Approval {
     pub tier: u32, // 2 or 3: which group key signed
     pub signature: BytesN<2420>,
+    pub receipt_hash: BytesN<32>,
+}
+
+#[contractevent(topics = ["receipt"], data_format = "single-value")]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ReceiptEvent {
+    pub receipt_hash: BytesN<32>,
 }
 
 #[contracttype]
@@ -62,6 +69,7 @@ pub enum Data {
     Spent,             // (day number, amount paid that day)
     Pending,           // (new keys, time they may be applied)
     Nonce,             // stops a freeze or veto message being reused
+    Receipt(BytesN<32>),
 }
 
 #[contracterror]
@@ -224,6 +232,10 @@ impl Vault {
         env.storage().instance().get(&Data::Nonce).unwrap_or(0)
     }
 
+    pub fn has_receipt(env: Env, hash: BytesN<32>) -> bool {
+        env.storage().instance().has(&Data::Receipt(hash))
+    }
+
     /// The 32 bytes a member signs to freeze or veto. It names this vault,
     /// the action and a counter, so it cannot be reused anywhere else.
     pub fn member_message(env: Env, action: Symbol) -> BytesN<32> {
@@ -255,6 +267,10 @@ impl CustomAccountInterface for Vault {
         // Stops everything if the signature is wrong.
         env.crypto()
             .ml_dsa_44_verify(&public_key, &message, &approval.signature, &Bytes::new(&env));
+        env.storage()
+            .instance()
+            .set(&Data::Receipt(approval.receipt_hash.clone()), &true);
+        ReceiptEvent { receipt_hash: approval.receipt_hash }.publish(&env);
 
         if approval.tier == 3 {
             return Ok(()); // everyone agreed

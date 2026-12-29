@@ -17,6 +17,7 @@ use soroban_sdk::{
 use threshold_ml_dsa::{dkg, sdk::ThresholdMlDsa44Sdk, verify};
 
 const SECRET: [u8; 32] = [9u8; 32];
+const RECEIPT_HASH: [u8; 32] = [0x5a; 32];
 
 struct World {
     env: Env,
@@ -98,7 +99,11 @@ impl World {
         } else {
             self.full.threshold_sign(&[0, 1, 2], &payload, &mut OsRng).unwrap()
         };
-        let approval = Approval { tier, signature: BytesN::from_array(env, sig.as_slice().try_into().unwrap()) };
+        let approval = Approval {
+            tier,
+            signature: BytesN::from_array(env, sig.as_slice().try_into().unwrap()),
+            receipt_hash: BytesN::from_array(env, &RECEIPT_HASH),
+        };
         let value: Val = approval.into_val(env);
         env.set_auths(&[SorobanAuthorizationEntry {
             credentials: SorobanCredentials::Address(SorobanAddressCredentials {
@@ -198,6 +203,18 @@ fn three_members_can_go_over_the_limit() {
     let mut w = world();
     assert!(w.direct(3, 500));
     assert_eq!(w.balance(&w.vault), 500);
+}
+
+#[test]
+fn valid_threshold_auth_stores_queryable_receipt_hash() {
+    let mut w = world();
+    let expected = BytesN::from_array(&w.env, &RECEIPT_HASH);
+    let payments = vec![&w.env, (Address::generate(&w.env), 1i128)];
+    let args = (payments.clone(),).into_val(&w.env);
+    let vault = w.vault.clone();
+    w.approve(2, 2, &vault, "pay", args);
+    w.client().pay(&payments);
+    assert!(w.client().has_receipt(&expected));
 }
 
 #[test]

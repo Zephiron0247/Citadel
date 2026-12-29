@@ -1,7 +1,7 @@
 // Citadel client. Run "node client/citadel.mjs" to see every command.
 import { execFileSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -97,12 +97,65 @@ const view = async (payer, contract, method, ...args) =>
 
 export const balance = async (of, payer) => Number(await view(payer, tokenId, "balance", address(of))) / 1e7;
 
+const canonicalReceipt = (receipt) => ({
+  set: receipt.set,
+  member: Number(receipt.member),
+  tier: Number(receipt.tier),
+  members: receipt.members.map(Number).sort((a, b) => a - b),
+  payload: receipt.payload.toLowerCase(),
+  signature: receipt.signature.toLowerCase(),
+});
+
+const receiptGroups = (set) => {
+  const folder = join(root, "receipts");
+  if (!existsSync(folder)) return [];
+  const groups = new Map();
+  for (const name of readdirSync(folder).filter((file) => file.endsWith(".json")).sort()) {
+    const receipt = canonicalReceipt(JSON.parse(readFileSync(join(folder, name), "utf8")));
+    if (receipt.set !== set) continue;
+    const key = JSON.stringify([receipt.set, receipt.payload, receipt.tier, receipt.members]);
+    if (!groups.has(key)) {
+      groups.set(key, { set: receipt.set, payload: receipt.payload, tier: receipt.tier, members: receipt.members, receipts: [] });
+    }
+    groups.get(key).receipts.push(receipt);
+  }
+  return [...groups.values()].map((group) => ({
+    ...group,
+    receipts: group.receipts.sort((a, b) => a.member - b.member),
+  }));
+};
+
+const hashReceipts = (receipts) =>
+  createHash("sha256").update(JSON.stringify(receipts.map(canonicalReceipt)
+    .sort((a, b) => a.member - b.member))).digest("hex");
+
+async function waitForReceiptHash(set, payload, tier, members) {
+  const expected = (typeof members === "string" ? members.split(",").map(Number) : members)
+    .sort((a, b) => a - b);
+  const deadline = Date.now() + 30_000;
+  while (Date.now() < deadline) {
+    const group = receiptGroups(set).find((candidate) =>
+      candidate.payload === payload && candidate.tier === tier &&
+      JSON.stringify(candidate.members) === JSON.stringify(expected) &&
+      candidate.receipts.length === expected.length &&
+      candidate.receipts.every((receipt, index) => receipt.member === expected[index]));
+    if (group) return hashReceipts(group.receipts);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  throw new Error(`Timed out waiting for all ${tier} member receipts for ${payload.slice(0, 16)}`);
+}
+
 // The group signs one approval. tier = which group key; claim = what we tell the vault.
-export const signEntry = (entry, { set, tier, members, validUntil, claim = tier }) =>
+export const signEntry = (entry, { set, tier, members, validUntil, claim = tier, receiptHash }) =>
   authorizeEntry(entry, async (preimage) => {
     // Members get the full request, not just a fingerprint, so they can read what they sign.
     const hex = signer("sign", set, tier, Buffer.from(preimage.toXdr()).toString("hex"), members);
-    return { signatureScVal: struct({ signature: bytes(hex), tier: u32(claim) }), address: vaultId() };
+    const payload = createHash("sha256").update(preimage.toXdr()).digest("hex");
+    const receipt = receiptHash ?? await waitForReceiptHash(set, payload, tier, members);
+    return {
+      signatureScVal: struct({ receipt_hash: bytes(receipt), signature: bytes(hex), tier: u32(claim) }),
+      address: vaultId(),
+    };
   }, validUntil, Networks.TESTNET);
 
 // A call that needs the group: dry run, sign, dry run with the signature, send.
@@ -205,7 +258,17 @@ const commands = {
     console.log(signer("ping", currentSet()));
   },
   async receipts() {
-    console.log(signer("receipts", currentSet()));
+    const set = currentSet();
+    const local = signer("receipts", set);
+    if (local) console.log(local);
+    const groups = receiptGroups(set);
+    if (!groups.length) return;
+    const payer = await account("fee");
+    for (const group of groups) {
+      const hash = hashReceipts(group.receipts);
+      const found = await view(payer, vaultId(), "has_receipt", bytes(hash));
+      console.log(`${found ? "VERIFIED ON-CHAIN" : "NOT ON-CHAIN"} ${hash} (${group.payload.slice(0, 16)}...)`);
+    }
   },
   async status() {
     const payer = await account("fee");

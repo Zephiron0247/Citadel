@@ -1,7 +1,7 @@
 // Citadel attack lab: sends real cheating transactions to the vault on testnet.
 //   node client/attack.mjs
 // An attack counts as BLOCKED only if it failed on chain AND for the expected reason.
-import { Contract, Operation, rpc, xdr } from "@stellar/stellar-sdk";
+import { Contract, Operation, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
 import {
   account, address, amount, balance, build, currentSet, send, server, signEntry, simulate, token, vaultId,
 } from "./citadel.mjs";
@@ -9,6 +9,8 @@ import {
 const link = (hash) => `https://stellar.expert/explorer/testnet/tx/${hash}`;
 const copy = (entry) => xdr.SorobanAuthorizationEntry.fromXdr(entry.toXdr());
 const credentials = (entry) => entry.credentials.address ?? entry.credentials.addressV2;
+const testSignEntry = (entry, options) =>
+  signEntry(entry, { ...options, receiptHash: "00".repeat(32) });
 const results = [];
 
 // A transaction carrying this call and approval, priced from an honest dry run.
@@ -38,7 +40,7 @@ async function honest(payer, operation, tier, members) {
   const first = await simulate(draft);
   const unsigned = first.result.auth[0];
   const validUntil = first.latestLedger + 200;
-  const entry = await signEntry(unsigned, { set: currentSet(), tier, members, validUntil });
+  const entry = await testSignEntry(unsigned, { set: currentSet(), tier, members, validUntil });
   const func = draft.operations[0].func;
   const priced = await simulate(await build(payer, Operation.invokeHostFunction({ func, auth: [entry] })));
   return { func, entry, priced, unsigned, validUntil, latest: first.latestLedger };
@@ -62,7 +64,9 @@ async function main() {
 
   const forged = copy(good.entry);
   // The signature sits inside a map: {signature, tier}.
-  const field = credentials(forged).signature.map[0];
+  const field = credentials(forged).signature.map
+    .find(({ key }) => scValToNative(key) === "signature");
+  if (!field) throw new Error("approval signature field is missing");
   const raw = Buffer.from(field.val.bytes.value ?? field.val.bytes);
   raw[100] ^= 1;
   field.val = xdr.ScVal.scvBytes(raw);
@@ -75,7 +79,7 @@ async function main() {
     await attack(name, AUTH, payer, func, entry, good.priced);
   }
 
-  const old = await signEntry(good.unsigned, { set, tier: 2, members: "0,2", validUntil: good.latest - 1 });
+  const old = await testSignEntry(good.unsigned, { set, tier: 2, members: "0,2", validUntil: good.latest - 1 });
   await attack("Expired approval", "Error(Auth, InvalidInput)", payer, good.func, old, good.priced);
 
   // Two members sign properly, but ask for more than the daily limit (error 5).
@@ -84,16 +88,16 @@ async function main() {
   const bigFirst = await simulate(bigDraft);
   const bigEntry = copy(bigFirst.result.auth[0]);
   bigEntry.rootInvocation.function.contractFn.args = big.invokeContract.args;
-  const bigSigned = await signEntry(bigEntry, { set, tier: 2, members: "0,2", validUntil: good.validUntil });
+  const bigSigned = await testSignEntry(bigEntry, { set, tier: 2, members: "0,2", validUntil: good.validUntil });
   await attack("2 members pay over the daily limit", "Error(Contract, #5)", payer, big, bigSigned, good.priced);
 
   // Two members try to skip pay() and move the token directly.
   const direct = token.call("transfer", address(vaultId()), address(thief.publicKey()), amount(1));
   const three = await honest(payer, direct, 3, "0,1,2"); // only used for its price
-  const two = await signEntry(three.unsigned, { set, tier: 2, members: "0,2", validUntil: three.validUntil });
+  const two = await testSignEntry(three.unsigned, { set, tier: 2, members: "0,2", validUntil: three.validUntil });
   await attack("2 members bypass the limit with a direct transfer", AUTH, payer, three.func, two, three.priced);
 
-  const liar = await signEntry(three.unsigned, { set, tier: 2, members: "0,2", validUntil: three.validUntil, claim: 3 });
+  const liar = await testSignEntry(three.unsigned, { set, tier: 2, members: "0,2", validUntil: three.validUntil, claim: 3 });
   await attack("2 members pretend to be 3", AUTH, payer, three.func, liar, three.priced);
 
   console.log("HONEST    the real 1 XLM payment");
