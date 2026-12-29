@@ -10,17 +10,17 @@ import {
   authorizeEntry, nativeToScVal, rpc, scValToNative, xdr,
 } from "@stellar/stellar-sdk";
 
-const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const server = new rpc.Server("https://soroban-testnet.stellar.org");
-const token = new Contract(Asset.native().contractId(Networks.TESTNET)); // test XLM as a contract
-const signerExe = join(root, "signer", "target", "release",
+export const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+export const server = new rpc.Server("https://soroban-testnet.stellar.org");
+export const token = new Contract(Asset.native().contractId(Networks.TESTNET)); // test XLM as a contract
+export const signerExe = join(root, "signer", "target", "release",
   process.platform === "win32" ? "citadel-signer.exe" : "citadel-signer");
 
-const address = (a) => nativeToScVal(a, { type: "address" });
-const stroops = (xlm) => BigInt(Math.round(Number(xlm) * 1e7)); // 1 XLM = 10,000,000 stroops
+export const address = (a) => nativeToScVal(a, { type: "address" });
+export const stroops = (xlm) => BigInt(Math.round(Number(xlm) * 1e7)); // 1 XLM = 10,000,000 stroops
 
 // A throwaway test account, created once and remembered in keys/.
-async function account(name) {
+export async function account(name) {
   const file = join(root, "keys", `${name}.txt`);
   if (existsSync(file)) return Keypair.fromSecret(readFileSync(file, "utf8").trim());
   const kp = Keypair.random();
@@ -30,13 +30,13 @@ async function account(name) {
   return kp;
 }
 
-const build = async (payer, op) =>
+export const build = async (payer, op) =>
   new TransactionBuilder(await server.getAccount(payer.publicKey()), {
     fee: BASE_FEE, networkPassphrase: Networks.TESTNET,
   }).addOperation(op).setTimeout(120).build();
 
 // Sign with the fee account, send, and wait for the result.
-async function send(tx, payer) {
+export async function send(tx, payer) {
   tx.sign(payer);
   const sent = await server.sendTransaction(tx);
   if (sent.status === "ERROR") throw new Error("Network refused the transaction");
@@ -45,18 +45,18 @@ async function send(tx, payer) {
   console.log(`https://stellar.expert/explorer/testnet/tx/${sent.hash}`);
 }
 
-async function simulate(tx) {
+export async function simulate(tx) {
   const sim = await server.simulateTransaction(tx);
   if (rpc.Api.isSimulationError(sim)) throw new Error(sim.error.split("\n")[0]);
   return sim;
 }
 
-async function balance(of, payer) {
+export async function balance(of, payer) {
   const sim = await simulate(await build(payer, token.call("balance", address(of))));
   return Number(scValToNative(sim.result.retval)) / 1e7;
 }
 
-const vaultId = (mode) => readFileSync(join(root, "keys", mode, "vault.txt"), "utf8").trim();
+export const vaultId = (mode) => readFileSync(join(root, "keys", mode, "vault.txt"), "utf8").trim();
 
 async function fund(mode, xlm) {
   const payer = await account("fee");
@@ -93,7 +93,10 @@ async function pay(mode, members, xlm) {
   console.log(`Paid ${xlm} XLM. Vault now holds ${await balance(vault, payer)} XLM`);
 }
 
-const [command, mode, a, b] = process.argv.slice(2);
-const run = command === "fund" ? () => fund(mode, a) : command === "pay" ? () => pay(mode, a, b) : null;
-if (!run) console.log("usage: fund <mode> <XLM> | pay <mode> <members> <XLM>");
-else run().catch((e) => { console.error("FAILED:", e.message); process.exit(1); });
+// Run the commands only when this file is started directly, not when attack.mjs imports it.
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const [command, mode, a, b] = process.argv.slice(2);
+  const run = command === "fund" ? () => fund(mode, a) : command === "pay" ? () => pay(mode, a, b) : null;
+  if (!run) console.log("usage: fund <mode> <XLM> | pay <mode> <members> <XLM>");
+  else run().catch((e) => { console.error("FAILED:", e.message); process.exit(1); });
+}
