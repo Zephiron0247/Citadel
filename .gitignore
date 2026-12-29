@@ -6,3 +6,11 @@ keys/
 
 keys/
 node_modules/
+keys*/
+mail/
+receipts/
+vault/test_snapshots/
+
+keys*/
+mail/
+receipts/

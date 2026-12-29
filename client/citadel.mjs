@@ -99,8 +99,9 @@ export const balance = async (of, payer) => Number(await view(payer, tokenId, "b
 
 // The group signs one approval. tier = which group key; claim = what we tell the vault.
 export const signEntry = (entry, { set, tier, members, validUntil, claim = tier }) =>
-  authorizeEntry(entry, async (_preimage, payload) => {
-    const hex = signer("sign", set, tier, Buffer.from(payload).toString("hex"), members);
+  authorizeEntry(entry, async (preimage) => {
+    // Members get the full request, not just a fingerprint, so they can read what they sign.
+    const hex = signer("sign", set, tier, Buffer.from(preimage.toXdr()).toString("hex"), members);
     return { signatureScVal: struct({ signature: bytes(hex), tier: u32(claim) }), address: vaultId() };
   }, validUntil, Networks.TESTNET);
 
@@ -114,11 +115,11 @@ async function approved(payer, operation, tier, members) {
   return send(rpc.assembleTransaction(signed, await simulate(signed)).build(), payer);
 }
 
-// A member signs a freeze or veto message with their own key.
+// A member signs a freeze or veto with their own key.
 async function memberCall(payer, action, member) {
   const vault = new Contract(vaultId());
-  const message = await view(payer, vaultId(), "member_message", symbol(action));
-  const signature = signer("member", currentSet(), member, Buffer.from(message).toString("hex"));
+  const nonce = await view(payer, vaultId(), "nonce"); // counter that stops reuse
+  const signature = signer("member", currentSet(), member, action, vaultId(), nonce);
   await run(payer, vault.call(action, u32(member), bytes(signature)));
 }
 
@@ -195,6 +196,17 @@ const commands = {
     await run(payer, new Contract(vaultId()).call("escape", bytes(read("main", "escape.txt")), list([address(tokenId)])));
     console.log(`Vault: ${await balance(vaultId(), payer)} XLM. Safe address: ${await balance(safe.publicKey(), payer)} XLM`);
   },
+  // Extend the vault's life on Stellar. Anyone can do this; it cannot touch money.
+  async keepalive() {
+    await run(await account("fee"), new Contract(vaultId()).call("keep_alive"));
+    console.log("Vault life extended");
+  },
+  async health() {
+    console.log(signer("ping", currentSet()));
+  },
+  async receipts() {
+    console.log(signer("receipts", currentSet()));
+  },
   async status() {
     const payer = await account("fee");
     console.log(`Vault ${vaultId()}\nHolds ${await balance(vaultId(), payer)} XLM, key set '${currentSet()}'`);
@@ -206,6 +218,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [name, ...args] = process.argv.slice(2);
   if (!Object.hasOwn(commands, name ?? "")) {
     console.log("deploy | fund <XLM> | pay <members> <XLM...> | big <XLM> | freeze <member> |\n" +
-      "propose <set> <members> | veto <member> | apply | rotate <set> | escape | status");
+      "propose <set> <members> | veto <member> | apply | rotate <set> | escape | status |\n" +
+      "health | receipts | keepalive");
   } else commands[name](...args).catch((e) => { console.error("FAILED:", e.message); process.exit(1); });
 }
