@@ -1,0 +1,10 @@
+D:\Projects\citadel\verify\target\release\build\soroban-spec-rust/68d89bd202db538d\out\soroban_spec_rust-68d89bd202db538d.d: C:\Users\Lenovo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\soroban-spec-rust-30.1.0\src\lib.rs C:\Users\Lenovo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\soroban-spec-rust-30.1.0\src\syn_ext.rs C:\Users\Lenovo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\soroban-spec-rust-30.1.0\src\trait.rs C:\Users\Lenovo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\soroban-spec-rust-30.1.0\src\types.rs
+
+D:\Projects\citadel\verify\target\release\build\soroban-spec-rust/68d89bd202db538d\out\libsoroban_spec_rust-68d89bd202db538d.rlib: C:\Users\Lenovo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\soroban-spec-rust-30.1.0\src\lib.rs C:\Users\Lenovo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\soroban-spec-rust-30.1.0\src\syn_ext.rs C:\Users\Lenovo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\soroban-spec-rust-30.1.0\src\trait.rs C:\Users\Lenovo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\soroban-spec-rust-30.1.0\src\types.rs
+
+D:\Projects\citadel\verify\target\release\build\soroban-spec-rust/68d89bd202db538d\out\libsoroban_spec_rust-68d89bd202db538d.rmeta: C:\Users\Lenovo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\soroban-spec-rust-30.1.0\src\lib.rs C:\Users\Lenovo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\soroban-spec-rust-30.1.0\src\syn_ext.rs C:\Users\Lenovo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\soroban-spec-rust-30.1.0\src\trait.rs C:\Users\Lenovo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\soroban-spec-rust-30.1.0\src\types.rs
+
+C:\Users\Lenovo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\soroban-spec-rust-30.1.0\src\lib.rs:
+C:\Users\Lenovo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\soroban-spec-rust-30.1.0\src\syn_ext.rs:
+C:\Users\Lenovo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\soroban-spec-rust-30.1.0\src\trait.rs:
+C:\Users\Lenovo\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\soroban-spec-rust-30.1.0\src\types.rs:

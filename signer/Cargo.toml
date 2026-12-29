@@ -1,0 +1,10 @@
+[package]
+name = "citadel-signer"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+threshold-ml-dsa = "0.5.1"
+rand = "0.8"
+
+[workspace]

@@ -1,0 +1,1 @@
+{"rustc":5359541025458851616,"features":"","declared_features":"","target":0,"profile":0,"path":0,"deps":[[15319815885021613067,"build_script_build",false,17528713353187657083]],"local":[{"RerunIfEnvChanged":{"var":"STELLAR_CLI_VERSION","val":"30.1.0"}}],"rustflags":["--remap-path-prefix=C:/Users/Lenovo/.cargo/registry/src="],"config":0,"compile_kind":0}
