@@ -139,9 +139,16 @@ node client/citadel.mjs receipts
 node client/attack.mjs
 ```
 
+### Local Test Console
+
+Run `node client/web.mjs` and open `http://127.0.0.1:3000` to drive every vault action and the Attack Lab from a local dashboard.
+
+![Citadel Local Test Console](assets/dashboard.png)
+![Isolated Signer — Sign What You See](assets/signer.png)
+
 ---
 
-## Honest Scope & Security Notes
+## Scope & Security Notes
 
 - **Prototype / Testnet Only:** Uses `threshold-ml-dsa v0.5.1` (research-grade cryptography, unaudited). Not for mainnet funds without an independent security audit.
 - **Local Process Isolation:** The 3 signers run as separate OS processes with isolated key directories on one machine using a local encrypted `mail/` directory. Moving them to separate machines only requires swapping the mailbox transport for a network relay.

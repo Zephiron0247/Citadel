@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Citadel — Local Test Console</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b0e13;
+      --surface: #121720;
+      --surface-raised: #171e29;
+      --border: #263141;
+      --text: #eef3fb;
+      --muted: #91a0b4;
+      --accent: #73e0c1;
+      --accent-dark: #143b36;
+      --blue: #8db9ff;
+      --danger: #ff7b83;
+      --success: #76e0ad;
+      --shadow: 0 18px 48px rgb(0 0 0 / 20%);
+      font: 14px/1.5 "Segoe UI", Inter, system-ui, -apple-system, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(ellipse at 12% 0%, rgb(37 93 86 / 16%), transparent 34rem),
+        var(--bg);
+      color: var(--text);
+    }
+    button, input, select { font: inherit; }
+    button {
+      border: 1px solid #334154;
+      border-radius: 9px;
+      background: #202a38;
+      color: var(--text);
+      padding: 9px 13px;
+      font-weight: 650;
+      cursor: pointer;
+      transition: border-color .15s, background .15s, transform .15s;
+    }
+    button:hover:not(:disabled) { border-color: #70849e; background: #293648; transform: translateY(-1px); }
+    button:disabled { opacity: .48; cursor: wait; }
+    button.primary { color: #071411; background: var(--accent); border-color: var(--accent); }
+    button.primary:hover:not(:disabled) { background: #94f0d7; }
+    button.danger { color: #ffd8da; border-color: #783e48; background: #382027; }
+    button.danger:hover:not(:disabled) { background: #4a2831; border-color: #b95d68; }
+    input, select {
+      width: 100%;
+      min-width: 0;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      outline: none;
+      background: #0d1219;
+      color: var(--text);
+    }
+    input:focus, select:focus { border-color: #568e87; box-shadow: 0 0 0 3px rgb(115 224 193 / 10%); }
+    label { display: grid; gap: 6px; color: var(--muted); font-size: 12px; font-weight: 600; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      padding: 18px clamp(18px, 4vw, 56px);
+      border-bottom: 1px solid var(--border);
+      background: rgb(12 16 22 / 82%);
+    }
+    .brand { display: flex; align-items: center; gap: 13px; min-width: 250px; }
+    .mark {
+      display: grid;
+      width: 38px;
+      height: 38px;
+      place-items: center;
+      border: 1px solid #286155;
+      border-radius: 12px;
+      color: var(--accent);
+      background: linear-gradient(145deg, #17362f, #12221f);
+      font-size: 20px;
+      font-weight: 800;
+    }
+    h1 { margin: 0; font-size: 17px; letter-spacing: .11em; }
+    .subtitle { margin-top: 2px; color: var(--muted); font-size: 12px; }
+    .contract {
+      flex: 1;
+      min-width: 0;
+      text-align: center;
+    }
+    .eyebrow { color: var(--muted); font-size: 10px; font-weight: 750; letter-spacing: .16em; text-transform: uppercase; }
+    .contract-id {
+      display: block;
+      overflow: hidden;
+      margin-top: 3px;
+      color: #cbd9ec;
+      font: 12px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .top-actions { display: flex; align-items: center; gap: 12px; }
+    .keyset { color: var(--muted); font-size: 12px; white-space: nowrap; }
+    main { width: min(1320px, 100%); margin: 0 auto; padding: 30px clamp(16px, 4vw, 48px) 48px; }
+    .intro { display: flex; justify-content: space-between; align-items: end; gap: 16px; margin-bottom: 21px; }
+    .intro h2 { margin: 0; font-size: 22px; letter-spacing: -.025em; }
+    .intro p { margin: 5px 0 0; color: var(--muted); }
+    .local-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 10px;
+      border: 1px solid #28483f;
+      border-radius: 99px;
+      color: #a6e8d1;
+      background: #12231f;
+      font-size: 11px;
+      font-weight: 650;
+      white-space: nowrap;
+    }
+    .local-chip::before { width: 7px; height: 7px; border-radius: 50%; background: var(--success); content: ""; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .panel {
+      min-width: 0;
+      padding: 20px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: linear-gradient(155deg, rgb(22 29 40 / 96%), rgb(16 21 29 / 96%));
+      box-shadow: var(--shadow);
+    }
+    .panel-heading { display: flex; align-items: center; gap: 11px; margin-bottom: 17px; }
+    .panel-icon {
+      display: grid;
+      flex: 0 0 34px;
+      height: 34px;
+      place-items: center;
+      border-radius: 10px;
+      color: var(--accent);
+      background: var(--accent-dark);
+      font-size: 16px;
+      font-weight: 750;
+    }
+    .panel h3 { margin: 0; font-size: 15px; }
+    .panel-note { margin: 2px 0 0; color: var(--muted); font-size: 11px; }
+    .control { display: grid; grid-template-columns: minmax(130px, 1fr) auto; align-items: end; gap: 10px; margin-top: 12px; }
+    .control-wide { grid-template-columns: minmax(90px, .7fr) minmax(150px, 1.3fr) auto; }
+    .button-row { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 13px; }
+    .button-row button { flex: 1 1 auto; }
+    .separator { height: 1px; margin: 17px 0; background: var(--border); }
+    .inline-control { display: grid; grid-template-columns: minmax(110px, 1fr) auto; align-items: end; gap: 10px; }
+    .recovery-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .recovery-grid button { width: 100%; }
+    .hint { margin: 8px 0 0; color: #8292a7; font-size: 11px; }
+    .console-panel { grid-column: 1 / -1; }
+    .console-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .console-title { display: flex; align-items: center; gap: 11px; }
+    #console {
+      height: 300px;
+      overflow: auto;
+      margin-top: 15px;
+      padding: 13px 15px;
+      border: 1px solid #222d3a;
+      border-radius: 10px;
+      background: #090d12;
+      color: #c3cedc;
+      font: 12px/1.65 ui-monospace, "Cascadia Code", Consolas, monospace;
+      scrollbar-color: #39485a #0b1017;
+    }
+    .empty { color: #738197; }
+    .output-entry { padding: 0 0 13px; margin: 0 0 12px; border-bottom: 1px solid #1c2530; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .output-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 5px; color: #edf3fa; font-family: "Segoe UI", system-ui, sans-serif; font-size: 11px; font-weight: 700; }
+    .badge { padding: 2px 7px; border-radius: 99px; font-size: 10px; letter-spacing: .04em; }
+    .badge.pass { color: #9af0c2; background: #143328; }
+    .badge.fail { color: #ffabb0; background: #3b2027; }
+    .stderr { color: #ffb0b4; }
+    #console a { color: #8db9ff; text-decoration: underline; text-underline-offset: 2px; }
+    #console a:hover { color: #c1d9ff; }
+    .foot { margin-top: 15px; color: #738197; font-size: 11px; text-align: center; }
+    @media (max-width: 820px) {
+      .topbar { flex-wrap: wrap; gap: 14px; }
+      .contract { order: 3; flex-basis: 100%; text-align: left; }
+      .top-actions { margin-left: auto; }
+    }
+    @media (max-width: 650px) {
+      .grid { grid-template-columns: 1fr; }
+      .console-panel { grid-column: auto; }
+      .intro { align-items: start; flex-direction: column; }
+      .control-wide { grid-template-columns: 1fr 1fr; }
+      .control-wide button { grid-column: 1 / -1; }
+      .brand { min-width: unset; }
+      .keyset { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="mark" aria-hidden="true">C</div>
+      <div>
+        <h1>CITADEL <span style="color:#536276">—</span> Local Test Console</h1>
+        <div class="subtitle">Stellar testnet · post-quantum vault controls</div>
+      </div>
+    </div>
+    <div class="contract">
+      <div class="eyebrow">Vault Contract ID</div>
+      <code class="contract-id" id="vault-id">Not deployed</code>
+    </div>
+    <div class="top-actions">
+      <span class="keyset" id="active-keyset">Keyset: —</span>
+      <button class="primary" data-action="health">Signer Health</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="intro">
+      <div>
+        <h2>Vault operations</h2>
+        <p>Run real testnet actions through the local Citadel clients.</p>
+      </div>
+      <span class="local-chip">LOCALHOST ONLY</span>
+    </div>
+
+    <div class="grid">
+      <section class="panel">
+        <div class="panel-heading">
+          <div class="panel-icon" aria-hidden="true">$</div>
+          <div><h3>Payments &amp; Audit</h3><p class="panel-note">Fund, spend, and verify member receipts</p></div>
+        </div>
+        <div class="control">
+          <label>Fund vault · XLM
+            <input id="fund-amount" type="number" min="0.0000001" step="0.0000001" value="90">
+          </label>
+          <button data-action="fund">Fund</button>
+        </div>
+        <div class="separator"></div>
+        <div class="control control-wide">
+          <label>2-of-3 signers
+            <select id="pay-signers">
+              <option value="0,2">Members 0 + 2</option>
+              <option value="0,1">Members 0 + 1</option>
+              <option value="1,2">Members 1 + 2</option>
+            </select>
+          </label>
+          <label>Payroll amounts · XLM
+            <input id="pay-amounts" type="text" value="10" placeholder="10 2 3">
+          </label>
+          <button class="primary" data-action="pay">2-of-3 Pay</button>
+        </div>
+        <p class="hint">Enter one amount or space-separated payroll amounts (up to 20).</p>
+        <div class="control">
+          <label>3-of-3 payment · XLM
+            <input id="big-amount" type="number" min="0.0000001" step="0.0000001" value="30">
+          </label>
+          <button data-action="big">Big Pay</button>
+        </div>
+        <div class="button-row">
+          <button data-action="receipts">Verify Receipts</button>
+          <button data-action="keepalive">Keep-Alive</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-heading">
+          <div class="panel-icon" aria-hidden="true">!</div>
+          <div><h3>Malice &amp; Defense</h3><p class="panel-note">Exercise authorization checks and member freeze</p></div>
+        </div>
+        <div class="button-row">
+          <button class="danger" data-action="attack">Run Attack Lab <span style="opacity:.72">(8 Attacks)</span></button>
+        </div>
+        <div class="separator"></div>
+        <div class="inline-control">
+          <label>Member to freeze
+            <select id="freeze-member">
+              <option value="0">Member 0</option>
+              <option value="1" selected>Member 1</option>
+              <option value="2">Member 2</option>
+            </select>
+          </label>
+          <button data-action="freeze">Freeze 2-of-3</button>
+        </div>
+        <p class="hint">A member freeze blocks 2-of-3 payments for the configured freeze period.</p>
+      </section>
+
+      <section class="panel">
+        <div class="panel-heading">
+          <div class="panel-icon" aria-hidden="true">↻</div>
+          <div><h3>Recovery &amp; Emergency</h3><p class="panel-note">Key rotation, veto, and emergency escape</p></div>
+        </div>
+        <div class="recovery-grid">
+          <button data-action="keygen_next">Keygen Next</button>
+          <button data-action="propose">Propose (0,1)</button>
+          <button data-action="veto">Veto (2)</button>
+          <button data-action="rotate">Rotate Now (3-of-3)</button>
+        </div>
+        <div class="separator"></div>
+        <button class="danger" style="width:100%" data-action="escape">Escape Hatch</button>
+        <p class="hint">Escape transfers supported assets to the configured safe address and locks group access.</p>
+      </section>
+
+      <section class="panel console-panel">
+        <div class="console-heading">
+          <div class="console-title">
+            <div class="panel-icon" aria-hidden="true">&gt;_</div>
+            <div><h3>Live Output Console</h3><p class="panel-note">Command output and explorer links</p></div>
+          </div>
+          <button id="clear-console">Clear</button>
+        </div>
+        <div id="console" role="log" aria-live="polite"><span class="empty">Ready. Choose an operation to begin.</span></div>
+      </section>
+    </div>
+    <div class="foot">Commands run serially on this machine. Testnet actions may move funds.</div>
+  </main>
+
+  <script>
+    const consoleBox = document.getElementById("console");
+    const buttons = [...document.querySelectorAll("button[data-action]")];
+    let busy = false;
+
+    function appendLinkedText(parent, text) {
+      const pattern = /https:\/\/stellar\.expert\/[^\s<>"')]+/g;
+      let cursor = 0;
+      for (const match of text.matchAll(pattern)) {
+        parent.append(document.createTextNode(text.slice(cursor, match.index)));
+        const link = document.createElement("a");
+        link.href = match[0];
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = match[0];
+        parent.append(link);
+        cursor = match.index + match[0].length;
+      }
+      parent.append(document.createTextNode(text.slice(cursor)));
+    }
+
+    function addOutput(title, result) {
+      const empty = consoleBox.querySelector(".empty");
+      if (empty) empty.remove();
+      const entry = document.createElement("section");
+      entry.className = "output-entry";
+      const head = document.createElement("div");
+      head.className = "output-head";
+      const label = document.createElement("span");
+      label.textContent = `${new Date().toLocaleTimeString()} · ${title}`;
+      const badge = document.createElement("span");
+      const passed = result.exitCode === 0;
+      badge.className = `badge ${passed ? "pass" : "fail"}`;
+      badge.textContent = result.exitCode === null ? "ERROR" : passed ? "PASS" : `FAIL · EXIT ${result.exitCode}`;
+      head.append(label, badge);
+      entry.append(head);
+      if (result.stdout) {
+        const stdout = document.createElement("div");
+        appendLinkedText(stdout, result.stdout);
+        entry.append(stdout);
+      }
+      if (result.stderr) {
+        const stderr = document.createElement("div");
+        stderr.className = "stderr";
+        appendLinkedText(stderr, result.stderr);
+        entry.append(stderr);
+      }
+      if (result.exitCode !== null) {
+        const status = document.createElement("div");
+        status.style.color = "#78889d";
+        status.textContent = `Exit code: ${result.exitCode}`;
+        entry.append(status);
+      }
+      consoleBox.append(entry);
+      consoleBox.scrollTop = consoleBox.scrollHeight;
+    }
+
+    function actionArgs(action) {
+      switch (action) {
+        case "fund": return { amount: document.getElementById("fund-amount").value };
+        case "pay": return {
+          signers: document.getElementById("pay-signers").value,
+          amounts: document.getElementById("pay-amounts").value,
+        };
+        case "big": return { amount: document.getElementById("big-amount").value };
+        case "freeze": return { member: document.getElementById("freeze-member").value };
+        default: return {};
+      }
+    }
+
+    async function runAction(action) {
+      if (busy) return;
+      if (action === "escape" &&
+          !window.confirm("Escape transfers the vault balance to the safe address and permanently locks group access. Continue?")) {
+        return;
+      }
+      busy = true;
+      buttons.forEach((button) => { button.disabled = true; });
+      addOutput(action, { stdout: "Running…", stderr: "", exitCode: 0 });
+      const runningEntry = consoleBox.lastElementChild;
+      const runningBadge = runningEntry.querySelector(".badge");
+      runningBadge.className = "badge";
+      runningBadge.textContent = "RUNNING";
+      try {
+        const response = await fetch("/api/run", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action, args: actionArgs(action) }),
+        });
+        const result = await response.json();
+        if (!response.ok) {
+          addOutput(action, { stdout: "", stderr: result.error || `HTTP ${response.status}`, exitCode: null });
+        } else {
+          runningEntry.remove();
+          addOutput(action, result);
+          if (action === "keygen_next" || action === "rotate") refreshStatus();
+        }
+      } catch (error) {
+        runningEntry.remove();
+        addOutput(action, { stdout: "", stderr: error.message, exitCode: null });
+      } finally {
+        busy = false;
+        buttons.forEach((button) => { button.disabled = false; });
+      }
+    }
+
+    async function refreshStatus() {
+      try {
+        const response = await fetch("/api/status", { cache: "no-store" });
+        const status = await response.json();
+        document.getElementById("vault-id").textContent = status.vaultId || "Not deployed";
+        document.getElementById("active-keyset").textContent = `Keyset: ${status.activeKeyset || "—"}`;
+      } catch (error) {
+        document.getElementById("vault-id").textContent = `Status unavailable: ${error.message}`;
+      }
+    }
+
+    buttons.forEach((button) => button.addEventListener("click", () => runAction(button.dataset.action)));
+    document.getElementById("clear-console").addEventListener("click", () => {
+      consoleBox.replaceChildren();
+      const empty = document.createElement("span");
+      empty.className = "empty";
+      empty.textContent = "Console cleared.";
+      consoleBox.append(empty);
+    });
+    refreshStatus();
+  </script>
+</body>
+</html>
