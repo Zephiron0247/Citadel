@@ -1,2 +1,0 @@
-cargo:rustc-check-cfg=cfg(docs)
-cargo:rustc-env=GIT_REVISION=3c2aa43d2ab54d429ae44aa5143d805bf5dba7e2
