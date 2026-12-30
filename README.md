@@ -11,8 +11,7 @@
 
 <p align="center">
   <a href="https://paycitadel.pages.dev"><img src="https://img.shields.io/badge/Live%20Demo-paycitadel.pages.dev-0ea5e9?style=flat-square" alt="Live Demo" /></a>
-  <a href="<https://youtu.be/euJPwvzMutc
-  >"><img src="https://img.shields.io/badge/Video%20Demo-YouTube-ef4444?style=flat-square" alt="YouTube Demo" /></a>
+  <a href="https://youtu.be/euJPwvzMutc"><img src="https://img.shields.io/badge/Video%20Demo-YouTube-ef4444?style=flat-square" alt="YouTube Demo" /></a>
   <img src="https://img.shields.io/badge/Stellar-Protocol%2030%20(CAP--0087)-2563eb?style=flat-square" alt="Stellar Protocol 30" />
   <img src="https://img.shields.io/badge/PQC-Threshold%20ML--DSA--44-06b6d4?style=flat-square" alt="Threshold ML-DSA-44" />
   <img src="https://img.shields.io/badge/On--Chain%20Attack%20Lab-8%2F8%20Blocked-16a34a?style=flat-square" alt="Attack Lab 8/8 Blocked" />
@@ -21,8 +20,7 @@
 
 <p align="center">
   <a href="https://paycitadel.pages.dev"><strong>Try Live on Stellar Testnet</strong></a> ·
-  <a href="<https://youtu.be/euJPwvzMutc
-  >"><strong>Watch Walkthrough Video</strong></a> ·
+  <a href="https://youtu.be/euJPwvzMutc"><strong>Watch Walkthrough Video</strong></a> ·
   <a href="#how-to-run"><strong>How to Run</strong></a> ·
   <a href="#verified-stellar-testnet-proof"><strong>On-Chain Proofs</strong></a>
 </p>
@@ -84,20 +82,11 @@ Teams do not have to wait for Q-Day to get value from Citadel—the tiered caps,
 
 ---
 
-## What Makes Citadel Different (5 Core Novelties)
+## What Makes Citadel Different (3 Novelties)
 
-1. **Threshold ML-DSA-44 Verified as One Native Signature (`CAP-0087`)**
-   Keepers run distributed key generation and multi-round threshold signing using `threshold-ml-dsa` (based on Mithril, ePrint 2026/013 / USENIX Security 2026). On-chain, Soroban verifies a single standard FIPS 204 signature via `verify_sig_ml_dsa_44`—zero extra signature bytes per signer.
-2. **Hash-Only Escape Hatch (Cryptographic Diversity)**
-   Lattice cryptography is younger than SHA-256, and threshold implementations carry real-world implementation risk. At deployment, Citadel commits to `SHA-256(preimage)` and a **fixed safe destination address**. Calling `escape(preimage)` bypasses all signers, permanently retires the lattice keys, and sweeps 100% of funds **only** to that pre-committed safe address—so even a stolen preimage cannot redirect funds to an attacker.
-3. **On-Chain Anchored Signed Receipts**
-   Because a threshold signature hides _which_ 2 of 3 keepers approved a spend, every participating signer issues an individual ML-DSA receipt over the exact payload. Citadel hashes the canonical receipt set into a 32-byte `receipt_hash`, anchors it on-chain inside `__check_auth` (emitting a `receipt` event), and exposes `has_receipt(hash)` for verifiable treasury auditing without paying on-chain verification costs for extra PQ signatures.
-4. **"1 Stops, 2 Spend, 3 Spend Big" + 48h Vetoable Rotation**
-   - **1 keeper** can trigger a 24h emergency freeze (`freeze`) or veto a pending key rotation (`veto`).
-   - **2 keepers** can send capped daily payments (`pay`) or propose a key rotation (`propose`) locked behind a Stellar ledger-time 48-hour delay.
-   - **3 keepers** can execute uncapped transfers (`big`) or rotate keys immediately (`rotate_now`) at the same vault address.
-5. **Zero-Trust Signers ("Sign What You See" + Nonce-Reuse Defense)**
-   In the native CLI mode, each keeper runs as an isolated OS process (`m0/`, `m1/`, `m2/`) communicating over post-quantum encrypted envelopes (`ML-KEM` + `ChaCha20-Poly1305`). Before signing, every signer independently decodes the Soroban XDR payload to display the exact contract, recipient, and amount—blocking compromised-coordinator attacks—and logs every signing session to a persistent `used-sessions` store to defeat threshold ML-DSA nonce-reuse share extraction (ePrint 2026/2566).
+1. **Hash-Only Escape Hatch (Cryptographic Diversity):** Lattice cryptography is younger than SHA-256, and threshold implementations carry real-world implementation risk. At deployment, Citadel commits to `SHA-256(preimage)` and a **fixed safe destination address**. Calling `escape(preimage)` bypasses all signers, permanently retires the lattice keys, and sweeps 100% of funds **only** to that pre-committed safe address—so even a stolen preimage cannot redirect funds to an attacker.
+2. **On-Chain Anchored Signed Receipts:** Because a threshold signature hides _which_ 2 of 3 keepers approved a spend, every participating signer issues an individual ML-DSA receipt over the exact payload. Citadel hashes the canonical receipt set into a 32-byte `receipt_hash`, anchors it on-chain inside `__check_auth` (emitting a `receipt` event), and exposes `has_receipt(hash)` for verifiable treasury auditing without paying on-chain verification costs for extra PQ signatures.
+3. **Zero-Trust Separate Signers ("Sign What You See" + Nonce-Reuse Guard):** In native CLI mode, each keeper runs as an isolated OS process (`m0/`, `m1/`, `m2/`) communicating over post-quantum encrypted envelopes (`ML-KEM` + `ChaCha20-Poly1305`). Before signing, every signer independently decodes the Soroban XDR payload to display the exact contract, recipient, and amount—blocking compromised-coordinator attacks—and logs every signing session to a persistent `used-sessions` store to defeat threshold ML-DSA nonce-reuse share extraction (ePrint 2026/2566).
 
 ---
 
@@ -133,7 +122,7 @@ Generate a fresh **keyset v2** via distributed keygen, propose a 2-of-3 **48h Ro
 
 Reveal the Secret Recovery Preimage to sweep 100% of remaining vault funds directly to the pre-committed Safe Destination Address with zero signer signatures required—verifiable end-to-end on StellarExpert.
 
-![Hash-Only Escape Hatch Swept](assets/screenshots/06-escape-hatch.png)
+![Hash-Only Escape Hatch Swept](assets/screenshots/06-escapehatch.png)
 ![StellarExpert On-Chain Contract Verification](assets/screenshots/07-stellarexpert.png)
 
 ---
@@ -208,7 +197,7 @@ Citadel uses **one Soroban smart-account contract** (`vault/`) backed by **two i
 
 ```bash
 # 1. Clone the repository
-git clone <https://github.com/Zephiron0247/Citadel>
+git clone https://github.com/Zephiron0247/Citadel.git
 cd citadel/web
 
 # 2. Install dependencies
@@ -259,7 +248,7 @@ node client/attack.mjs
 
 All transactions below are live, publicly verifiable records on **Stellar Testnet**.
 
-- **Web App Showcase Vault (Latest Run):** `<CC3U5UQOHG2QJDV4L4UYV3VJEEKNEN6GUHOQIO3ANKMVDVCVHPLULAPO>`
+- **Web App Showcase Vault (Latest Run):** [`CC3U5UQOHG2QJDV4L4UYV3VJEEKNEN6GUHOQIO3ANKMVDVCVHPLULAPO`](https://stellar.expert/explorer/testnet/contract/CC3U5UQOHG2QJDV4L4UYV3VJEEKNEN6GUHOQIO3ANKMVDVCVHPLULAPO)
 - **Full Audit & Attack Lab Vault:** [`CAOZDGLCGP56MIJFYPTPNFZFAAP4YGTJHHHRUGI2ST5ZHQ322IHBF6ZS`](https://stellar.expert/explorer/testnet/contract/CAOZDGLCGP56MIJFYPTPNFZFAAP4YGTJHHHRUGI2ST5ZHQ322IHBF6ZS)
 
 ### Core Operations & Receipt Verification (`CAOZDGL…`)
