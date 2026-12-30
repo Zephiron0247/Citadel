@@ -1,0 +1,15 @@
+{
+  "name": "wasm-signer",
+  "type": "module",
+  "version": "0.1.0",
+  "files": [
+    "wasm_signer_bg.wasm",
+    "wasm_signer.js",
+    "wasm_signer.d.ts"
+  ],
+  "main": "wasm_signer.js",
+  "types": "wasm_signer.d.ts",
+  "sideEffects": [
+    "./snippets/*"
+  ]
+}

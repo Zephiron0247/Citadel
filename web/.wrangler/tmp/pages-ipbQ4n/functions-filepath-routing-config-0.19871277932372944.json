@@ -1,0 +1,13 @@
+{
+  "routes": [
+    {
+      "routePath": "/api/relay/rooms/:roomId/messages",
+      "mountPath": "/api/relay/rooms/:roomId",
+      "method": "",
+      "module": [
+        "api/relay/rooms/[roomId]/messages.ts:onRequest"
+      ]
+    }
+  ],
+  "baseURL": "/"
+}
